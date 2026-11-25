@@ -1,0 +1,28 @@
+{
+  "summary": "Retest of the iteration_2 fixes (frontend only) at 1920x1080, 1920x800, 1366x768, 1024x768, 820x1180, 768x1024, 390x844 and 375x812. PASS: TriHex hidden below lg (768/820), with no subline overlap at any size; desktop nav shows from lg and doesn't wrap at 1024 (links 20px, pill 36px tall, single line); hamburger used at 768/820/390; mobile testids nav-mobile-link-* and nav-mobile-pitch-us-btn are present, scroll to the anchor and close the menu; all 12 portfolio back faces have no overflow or clipping and the globe icon doesn't overlap the description at 1366/768/390/375 (enParadigm and Zerowatt checked visually); portfolio testids are slugified (portfolio-flip-dr-sheth-s); all 3 Approach cards and the How We Help band flip and flip back on desktop and mobile; no horizontal scroll at any viewport; no 'Orange Tree' spelling found. NEW ISSUE: at 1920x800 the bottom of the hex cluster is fixed (bottom at 613 < hero end at 728), but the top of the large hex is now at y=-32, so its top ~110px is hidden behind the fixed 80px navbar. The problem moved from the bottom to the top.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Hero TriHex at 1920x800", "issue": "The polygon bbox runs from y=-32 to 614, and the fixed navbar covers 0-80, so the top of the large hex is cut off and hidden behind the navbar. Cause: with preserveAspectRatio='xMaxYMid slice', the 1152px-wide backdrop scales the 600x820 viewBox by 1.92 (1574px tall, centred in a 728px hero, so a -423px offset). The cluster (viewBox y 205-542, about 647px at that scale) barely fits in the 648px visible below the nav, so shifting cy alone can't fix this. Fix: cap the SVG size (e.g. max-h/max-w on the svg, or use preserveAspectRatio 'xMaxYMid meet'), or scale it by height so it stays in the area below the nav (y 80 to hero bottom). Fine at 1920x1080 (107-753 of 1008), 1366x768 (70-530) and 1024x768 (141-486).", "selector": "[data-testid=hero-section] svg polygon", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Approach cards", "issues": ["'Tap to read more' is now ochre-deep #D94E00 on ivory #FAF8F5, about 3.9:1 (about 3.7:1 on the alabaster hover background). Better than before, but still under WCAG AA 4.5:1 for 12px text. Use a darker tone such as #B84300 if AA is needed."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Hero: keep the TriHex cluster between the navbar (80px) and the hero bottom on short wide screens such as 1920x800. Limit the SVG scale (meet, or a max-height/width) rather than moving the cy values again"
+  ],
+  "critical_code_review_comments": [
+    "Hero.jsx: 'slice' scaling makes the vertical position depend on viewport width, so any fixed cy will clip at some aspect ratio; consider a fixed-size SVG anchored to the centre-right",
+    "Edge.jsx: the back-face number label still uses text-ivory/20 (decorative, low contrast)"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "test_credentials": "None needed",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Wait about 6.8s after load for the intro overlay. Compute the TriHex bbox from the 'svg polygon' getBoundingClientRect and compare it with the navbar (80px) and the hero bottom. Only the 1920x800 top clipping is open."
+}

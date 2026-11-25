@@ -105,10 +105,18 @@ const HeroBackdrop = ({ glowY }) => (
         </animateMotion>
       </circle>
 
-      {/* Symmetric hexagon lattice — inspired by the OrangeTree mark */}
-      <TriHex cx={439} cy={308} r={103} delay={0} dur={9} intensity={1} />
-      <TriHex cx={357} cy={465} r={68} delay={0.6} dur={10} intensity={0.7} />
-      <TriHex cx={514} cy={488} r={54} delay={1.1} dur={8} intensity={0.5} />
+    </svg>
+    {/* Hex cluster: own layer below the navbar, scales down on short screens */}
+    <svg
+      className="absolute inset-x-0 top-20 bottom-0 h-[calc(100%-5rem)] w-full hidden lg:block"
+      viewBox="0 289 600 483"
+      fill="none"
+      preserveAspectRatio="xMaxYMid meet"
+      data-testid="hero-hex-cluster"
+    >
+      <TriHex cx={439} cy={408} r={103} delay={0} dur={9} intensity={1} />
+      <TriHex cx={357} cy={565} r={68} delay={0.6} dur={10} intensity={0.7} />
+      <TriHex cx={514} cy={588} r={54} delay={1.1} dur={8} intensity={0.5} />
     </svg>
   </div>
 );

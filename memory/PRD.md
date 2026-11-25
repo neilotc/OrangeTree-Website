@@ -74,3 +74,13 @@ Build and iteratively refine an editorial, credibility-first single-page marketi
 | 2026-10-05 | Restored the Pitch Us heading and email contact link while keeping the public submission form removed |
 | 2026-10-05 | Updated the Pitch Us mail-link wording to “Email us at pitch@orangetreecapital.co.in” |
 | 2026-10-06 | Added “(Exited)” status labels to Dr. Sheth’s and Coupang portfolio cards |
+
+## Update — June 2026
+- Hero TriHex shapes shrunk another 25% (r 103/68/54). They now sit in their own layer below the navbar and scale down on short screens, and only show from lg (1024px) up.
+- Navbar: desktop links from lg; hamburger below 1024. Mobile links have testids.
+- Portfolio: card backs have room for the globe icon, sector label is easier to read, testids are clean slugs. Approach 'Tap to read more' is darker for better contrast.
+- Brand spelling check: no 'Orange Tree' left anywhere.
+- Responsive QA done at 375 to 1920 (iteration_2, iteration_3).
+### Backlog
+- P2: Real Cloudflare Turnstile keys before bringing back the public pitch form
+- P2: SEO/meta/Open Graph review

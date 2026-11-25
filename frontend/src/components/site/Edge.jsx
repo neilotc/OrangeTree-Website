@@ -104,7 +104,7 @@ const ApproachCard = ({ c, index }) => {
                 {c.statement}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-sans text-ochre-deep">
+            <div className="flex items-center gap-1.5 text-xs font-sans text-[#B84300]">
               <span>Tap to read more</span>
               <ArrowUpRight size={11} />
             </div>
