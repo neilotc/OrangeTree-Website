@@ -11,7 +11,7 @@ const TABS = [
   { key: "exit", label: "Exits" },
 ];
 
-const slugify = (s) => s.toLowerCase().replace(/\s+/g, "-");
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /* Shared fold hook — same speed/easing as the Approach cards (Edge.jsx) */
 const useFlip = () => {
@@ -81,7 +81,7 @@ const FrontFace = ({ p }) => (
         {p.status && (
           <span
             className="text-slate-warm"
-            data-testid={`portfolio-status-${slugify(p.name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}
+            data-testid={`portfolio-status-${slugify(p.name)}`}
           >
             {` (${p.status})`}
           </span>
@@ -101,12 +101,12 @@ const FrontFace = ({ p }) => (
 
 const BackFace = ({ p }) => (
   <div
-    className="h-full border border-ochre/20 rounded-lg bg-obsidian p-8 flex flex-col justify-between"
+    className="h-full border border-ochre/20 rounded-lg bg-obsidian p-8 pb-16 flex flex-col justify-between"
     data-testid={`portfolio-back-${slugify(p.name)}`}
   >
     <div className="flex items-center justify-between">
       <span className="font-serif text-xl text-ochre leading-snug">{p.name}</span>
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ivory/20">
+      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ivory/50">
         {p.sector}
       </span>
     </div>

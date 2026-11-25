@@ -63,7 +63,7 @@ const HeroBackdrop = ({ glowY }) => (
       className="absolute top-40 right-40 w-[26rem] h-[26rem] rounded-full bg-ochre/10 blur-3xl"
     />
     <svg
-      className="absolute inset-0 h-full w-full hidden md:block"
+      className="absolute inset-0 h-full w-full hidden lg:block"
       viewBox="0 0 600 820"
       fill="none"
       preserveAspectRatio="xMaxYMid slice"
@@ -106,9 +106,9 @@ const HeroBackdrop = ({ glowY }) => (
       </circle>
 
       {/* Symmetric hexagon lattice — inspired by the OrangeTree mark */}
-      <TriHex cx={439} cy={408} r={103} delay={0} dur={9} intensity={1} />
-      <TriHex cx={357} cy={565} r={68} delay={0.6} dur={10} intensity={0.7} />
-      <TriHex cx={514} cy={588} r={54} delay={1.1} dur={8} intensity={0.5} />
+      <TriHex cx={439} cy={308} r={103} delay={0} dur={9} intensity={1} />
+      <TriHex cx={357} cy={465} r={68} delay={0.6} dur={10} intensity={0.7} />
+      <TriHex cx={514} cy={488} r={54} delay={1.1} dur={8} intensity={0.5} />
     </svg>
   </div>
 );

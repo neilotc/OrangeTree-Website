@@ -12,7 +12,7 @@ const Navbar = () => {
         <a href="#hero" className="flex items-center" data-testid="nav-logo">
           <img src="/logo.png" alt="OrangeTree Capital" className="h-14 w-auto" />
         </a>
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden lg:flex items-center gap-8">
           {NAV_LINKS.map((l) => (
             <a
               key={l.href}
@@ -32,7 +32,7 @@ const Navbar = () => {
           </a>
         </div>
         <button
-          className="md:hidden text-charcoal"
+          className="lg:hidden text-charcoal"
           onClick={() => setOpen(!open)}
           data-testid="nav-mobile-toggle"
           aria-label="Toggle menu"
@@ -46,7 +46,7 @@ const Navbar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-hairline bg-ivory overflow-hidden"
+            className="lg:hidden border-t border-hairline bg-ivory overflow-hidden"
             data-testid="nav-mobile-menu"
           >
             <div className="px-6 py-4 flex flex-col gap-4">
@@ -55,6 +55,7 @@ const Navbar = () => {
                   key={l.href}
                   href={l.href}
                   onClick={() => setOpen(false)}
+                  data-testid={`nav-mobile-link-${l.label.toLowerCase().replace(/\s+/g, "-")}`}
                   className="text-base text-charcoal"
                 >
                   {l.label}
@@ -63,6 +64,7 @@ const Navbar = () => {
               <a
                 href="#pitch-us"
                 onClick={() => setOpen(false)}
+                data-testid="nav-mobile-pitch-us-btn"
                 className="rounded-full bg-charcoal text-ivory text-sm font-medium px-5 py-2.5 text-center"
               >
                 Pitch to us

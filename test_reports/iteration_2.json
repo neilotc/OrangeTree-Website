@@ -1,0 +1,37 @@
+{
+  "summary": "Responsive frontend QA of the OrangeTree Capital single-page site at 1920x1080, 1920x800, 1366x768, 820x1180, 768x1024, 390x844 and 375x812. Passing: no horizontal scroll at any viewport (scrollWidth == viewport width), no broken images (22/22 load), all 12 flippable portfolio cards flip and flip back on both desktop and mobile, portfolio tabs filter correctly (All 16, Direct 10, Fund 4, Exits 2), the mobile hamburger menu opens, scrolls to its anchor and closes, the TriHex shapes are hidden below md (on 390/375), brand text always reads 'OrangeTree Capital' (the regex /Orange\\s+Tree/ finds nothing), and the domain orangetreecapital.co.in is correct in the email and LinkedIn links. Found 3 layout issues: (1) on a 1920x800 desktop the two lower hexes are cut off by the bottom of the hero / marquee; (2) on 768 tablet the hexes sit on top of the hero subline text, and the desktop nav wraps ('What We Do' and 'Pitch to us' break onto two lines); (3) the portfolio website globe icon covers the last words of the back-face description for longer descriptions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Hero TriHex at 1920x800 (short desktop viewport)", "issue": "The hexes span y=153 to 798, but the hero section ends at y=728 (overflow-hidden), where the marquee starts. The bottom of the two smaller hexes (cx 357/514, cy 565/588) is visibly cut off at the marquee edge. Fine at 1366x768 (bottom at 661 < 704) and 1920x1080. Cause: preserveAspectRatio='xMaxYMid slice' scales by width on wide, short screens, so the content near the bottom of the 820-unit viewBox gets clipped. Fix: move the small hexes higher in the viewBox (e.g. cy ~480-520) or change the slice/positioning so the cluster stays vertically centred.", "selector": "[data-testid=hero-section] svg polygon", "priority": "MEDIUM"},
+      {"component": "Hero TriHex at 768x1024 (tablet, md breakpoint)", "issue": "The SVG becomes visible at md (768) while the backdrop is w-full (lg:w-[60%] only applies from lg up). The large hex (x 382-718) sits over the hero subline ('...multiple asset classes...') and the right side of the text block. The overlap was detected programmatically and confirmed in a screenshot. Fix: show it from lg only (hidden lg:block), or keep it hidden until there's a free right column.", "selector": "[data-testid=hero-subline]", "priority": "MEDIUM"},
+      {"component": "Navbar at 768px", "issue": "The desktop nav appears at md=768 but doesn't fit next to the logo. 'What We Do' wraps to 2 lines, the 'Pitch to us' pill wraps to 2 lines, and the logo touches the links. It's OK at 820px. Fix: switch to the desktop nav at lg, or use whitespace-nowrap with a smaller gap at md.", "selector": "[data-testid=nav-link-what-we-do], [data-testid=nav-pitch-us-btn]", "priority": "MEDIUM"},
+      {"component": "Portfolio card back face", "issue": "The absolute globe icon (bottom-4 right-4) covers the last word of long descriptions: enParadigm at 1366 ('simulations.') and Zerowatt at 390 ('efficiency.'). Fix: add bottom/right padding to the BackFace (e.g. pb-14 or pr-12) or place the icon in the flex flow.", "selector": "[data-testid=portfolio-website-enparadigm], [data-testid=portfolio-website-zerowatt]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Portfolio back face", "issues": ["Sector label uses text-ivory/20 on obsidian, which is very low contrast and hard to read"]},
+      {"screen": "Approach cards", "issues": ["'Tap to read more' hint is very light ochre on ivory, so contrast is low"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Hero: make the TriHex cluster stay inside the hero on short wide screens (1920x800), e.g. raise the cy of the two small hexes or adjust preserveAspectRatio",
+    "Hero: change the TriHex svg to 'hidden lg:block' (or limit the backdrop width at md) so it doesn't overlap the subline at 768",
+    "Navbar: use the desktop nav from lg (or whitespace-nowrap) so links and the CTA don't wrap at 768",
+    "Portfolio BackFace: reserve space for the globe icon so it doesn't cover the description text",
+    "Portfolio slugify: testids like \"portfolio-flip-dr.-sheth's\" contain '.' and an apostrophe; strip non-alphanumerics (as is already done for the status testid)"
+  ],
+  "critical_code_review_comments": [
+    "Portfolio.jsx slugify only replaces whitespace, so the generated data-testids contain '.' and ''' (Dr. Sheth's), which breaks unquoted CSS selectors",
+    "Mobile menu links in Navbar.jsx have no data-testid (the desktop links do)",
+    "Hero backdrop is w-full below lg but the SVG shows from md, which explains the tablet overlap"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "85%"},
+  "test_credentials": "None needed (public marketing site)",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Wait about 6.5s after load for the intro overlay. Use quoted attribute selectors for portfolio testids (the dr.-sheth's one has an apostrophe). Element screenshots get the fixed navbar stitched into the middle and don't trigger Reveal animations, so use viewport screenshots after scrollTo. Re-check the hero at 1920x800 and 768x1024, the nav at 768, and the enParadigm (1366) and Zerowatt (390) back faces."
+}
