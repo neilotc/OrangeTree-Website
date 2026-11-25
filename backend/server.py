@@ -212,6 +212,16 @@ async def health():
     return {"status": "ok"}
 
 
+MIN_FILL_MS = 3000
+RATE_MAX = 3
+RATE_WINDOW_S = 3600
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+
+
 @api_router.post("/pitch")
 async def submit_pitch(
     request: Request,
@@ -223,8 +233,21 @@ async def submit_pitch(
     stage: str = Form(...),
     one_liner: str = Form(...),
     turnstile_token: str = Form(""),
+    fax_number: str = Form(""),
+    elapsed_ms: int = Form(0),
     deck: UploadFile = File(...),
 ):
+    # Hidden bot traps: filled honeypot or too-fast submit -> silent fake success
+    if fax_number.strip() or elapsed_ms < MIN_FILL_MS:
+        logger.info("Pitch blocked by bot trap")
+        return {"status": "success", "id": str(uuid.uuid4())}
+
+    ip = _client_ip(request)
+    since = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() - RATE_WINDOW_S, timezone.utc).isoformat()
+    if await db.pitch_attempts.count_documents({"ip": ip, "created_at": {"$gte": since}}) >= RATE_MAX:
+        raise HTTPException(status_code=429, detail="Too many submissions. Please try again in an hour or email us.")
+    await db.pitch_attempts.insert_one({"ip": ip, "created_at": datetime.now(timezone.utc).isoformat()})
+
     await verify_turnstile(turnstile_token, request)
 
     name, company = name.strip(), company.strip()
@@ -261,6 +284,7 @@ async def submit_pitch(
         "deck_path": storage_path,
         "deck_filename": filename,
         "deck_size": len(data),
+        "ip": ip,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.pitch_submissions.insert_one(doc)
