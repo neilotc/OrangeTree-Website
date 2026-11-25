@@ -84,3 +84,9 @@ Build and iteratively refine an editorial, credibility-first single-page marketi
 ### Backlog
 - P2: Real Cloudflare Turnstile keys before bringing back the public pitch form
 - P2: SEO/meta/Open Graph review
+
+## Update — Pitch form restored (June 2026)
+- The public pitch form is back (name, email, company, website, sector, stage, one-liner, PDF deck up to 20 MB, required). Alerts go to yashraj@orangetreecapital.co.in.
+- Spam protection: hidden honeypot field, submits under 3s rejected silently, max 3 tries per person per hour (cf-connecting-ip, TTL collection pitch_attempts), plus Cloudflare Turnstile (TEST keys still in use, by user's choice).
+- KNOWN BLOCKER (preview only): deck upload fails with 401 because the platform-managed EMERGENT_LLM_KEY in the preview backend/.env is stale. It should be correct on deploy, but that hasn't been verified.
+- Backlog P1: real Turnstile keys (site + secret) and hostnames before launch.

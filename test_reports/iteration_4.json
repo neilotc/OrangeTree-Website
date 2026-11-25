@@ -1,0 +1,44 @@
+{
+  "summary": "Tested the restored Pitch form with its spam protection (honeypot, min fill time, IP rate limit, Turnstile test keys). Backend: 8/9 pytest pass. Honeypot and elapsed_ms<3000 (and missing elapsed_ms) return a silent 200 success and store nothing in pitch_submissions or pitch_attempts. The 4th attempt per IP returns 429. An empty Turnstile token returns 400. A non-PDF deck returns 400. A valid submission returns the known 502. The one failure is a real issue: the rate limit is keyed on the first X-Forwarded-For entry, which the client controls and the ingress passes through, so a spoofed header gets around the limit. Frontend at 1920x800 and 390x844: the form renders with no horizontal scroll (scrollWidth equals innerWidth). The honeypot is off-screen (x=-9098 desktop, x=-9974 mobile, tabindex=-1). Turnstile renders 'Success!' and pitch-submit-btn is enabled. Submitting without a deck shows the toast 'Please attach your pitch deck (PDF).'. A .txt file gives 'Deck must be a PDF file.' and a 21MB PDF gives 'Deck exceeds the 20 MB limit.'. A small PDF shows deck-preview and deck-remove-btn brings back the upload button. The known 502 shows an error toast without breaking anything: field values and the deck are kept, Turnstile resets and the button comes back on. But the toast text is Cloudflare's infrastructure message, not the backend's message.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/pitch", "issue": "Rate limit can be bypassed: _client_ip() uses the first X-Forwarded-For entry, which the client can set. The ingress keeps the client-supplied value: a request sent with 'X-Forwarded-For: 203.0.113.x-abc' was stored with that exact ip in pitch_attempts. A bot that sends a random XFF on each request is never limited. Fix: key on the last trusted hop (the rightmost XFF entry added by the ingress, or the CF-Connecting-IP / X-Real-IP header set by the edge), not on fwd.split(',')[0].", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/pitch", "issue": "The storage failure returns HTTP 502. Cloudflare replaces origin 502 bodies with its own page, so the JSON detail 'Could not store the deck, please try again' never reaches the client (response is text/html) and the UI toast shows: 'The origin web server returned an invalid or incomplete response to Cloudflare...'. Use 500 or 503 with JSON instead, and/or have the frontend only use err.response.data.detail when it is a short string from your API."},
+      {"endpoint": "POST /api/pitch", "issue": "The attempt is counted before Turnstile verification and before validation. Real founders whose submission fails (for example the current 502, or a non-PDF) use up their 3/hour quota, so 3 retries lock them out for an hour."},
+      {"endpoint": "db.pitch_attempts", "issue": "There is no TTL index on created_at, so the collection grows forever. Add a TTL index (expireAfterSeconds=3600) on a Date-typed field. created_at is currently an ISO string, which TTL cannot use."},
+      {"endpoint": "POST /api/pitch", "issue": "The email is not validated server-side (plain str), and a confirmation email is sent to any address given. Turnstile mitigates this, but consider EmailStr validation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Pitch submit error (known 502)", "issue": "The toast shows Cloudflare's infrastructure text instead of a friendly message. The cause is the 502 status code described in backend minor issue #1. The form does not break and keeps its state.", "affected_selectors": ["[data-sonner-toast]", "[data-testid=pitch-submit-btn]"]}
+    ],
+    "design_issues": [
+      {"screen": "Pitch Us", "issues": ["The Turnstile test key shows the red 'For testing only. If seen, report to site owner' banner under the widget. This is expected while TEST keys are used, but it must be swapped for real keys before launch.", "The visible contact link says pitch@orangetreecapital.co.in while alerts go to TEAM_EMAIL yashraj@orangetreecapital.co.in, and /app/memory/test_credentials.md still lists pitch@ as the team inbox. Confirm which is intended and update the memory file."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pitch_spam_protection.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "HIGH: Fix _client_ip so the rate limit cannot be bypassed with a spoofed X-Forwarded-For (use the edge-set CF-Connecting-IP/X-Real-IP or the rightmost trusted XFF hop)",
+    "Return 500/503 (not 502) for the storage failure so Cloudflare does not replace the JSON detail; make the frontend fall back to a generic message when detail is not from the API",
+    "Consider recording the rate-limit attempt only after Turnstile passes, so failed real submissions do not lock out founders",
+    "Add a TTL index on pitch_attempts (store created_at as a datetime)",
+    "Replace the Turnstile TEST keys before production"
+  ],
+  "critical_code_review_comments": [
+    "server.py _client_ip trusts a client-controlled header (see critical issue)",
+    "elapsed_ms is client-supplied, so any scripted bot can send elapsed_ms=5000. It only stops naive bots; Turnstile is the real gate. Fine as a layer, but don't rely on it",
+    "The honeypot/fast-submit check runs before the rate limit, so trapped bots never count toward the limit (acceptable, since nothing is stored)",
+    "Rate-limit comparison uses ISO strings; this works because the format is consistent, but datetime objects would be safer and allow TTL"
+  ],
+  "updated_files": ["/app/backend/tests/test_pitch_spam_protection.py"],
+  "success_rate": {"backend": "89% (8/9; the 1 failure is the real XFF-spoof finding)", "frontend": "100% of requested flows work; 1 minor integration issue (error toast text)"},
+  "seed_data_creation": "None. pitch_attempts was empty before testing. Test runs used unique spoofed IPs, which the fixture deletes by ip. The one record made by the browser run (my egress IP, created during this session) was deleted with a created_at filter. pitch_submissions count stayed at 8, so nothing was stored. No emails were sent: every request failed before the email step or was trapped.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_pitch_spam_protection.py. Rate-limit tests use a non-PDF deck, which is counted and then rejected with 400, so nothing is stored and no email is sent. Only test_valid_submission_known_502 sends a real PDF, and it relies on storage being broken; if storage is fixed, that test would email TEAM_EMAIL (a real inbox), so remove it or point TEAM_EMAIL at a test inbox first. test_xff_spoofable should pass once _client_ip is fixed. The page never reaches networkidle because of Turnstile; use wait_until='load'.",
+  "rca of the issue": "XFF bypass: the Kubernetes ingress/Cloudflare appends to a client-supplied X-Forwarded-For instead of replacing it, and _client_ip takes index [0], so the client picks the key. Reproduce with: curl -H 'X-Forwarded-For: 1.2.3.4' ... repeated with a different value each time; it never returns 429. The 502 toast happens because Cloudflare intercepts origin 502 responses and returns its own body."
+}

@@ -75,7 +75,8 @@ const PitchForm = () => {
       setForm({ name: "", email: "", company: "", website: "", sector: "", stage: "", one_liner: "" });
       setDeck(null);
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Submission failed. Please try again.");
+      const detail = err.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Submission failed. Please try again or email us.");
     } finally {
       setToken("");
       turnstileRef.current?.reset();

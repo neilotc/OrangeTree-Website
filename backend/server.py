@@ -12,7 +12,7 @@ from pathlib import Path
 from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urlparse
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import httpx
 import requests
 
@@ -191,6 +191,7 @@ def get_object(path: str) -> tuple[bytes, str]:
 
 @app.on_event("startup")
 async def startup():
+    await db.pitch_attempts.create_index("at", expireAfterSeconds=RATE_WINDOW_S)
     try:
         init_storage()
         logger.info("Object storage initialized")
@@ -218,8 +219,11 @@ RATE_WINDOW_S = 3600
 
 
 def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "")
-    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+    cf = request.headers.get("cf-connecting-ip", "").strip()
+    if cf:
+        return cf
+    fwd = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    return fwd[-1] if fwd else (request.client.host if request.client else "unknown")
 
 
 @api_router.post("/pitch")
@@ -243,12 +247,13 @@ async def submit_pitch(
         return {"status": "success", "id": str(uuid.uuid4())}
 
     ip = _client_ip(request)
-    since = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() - RATE_WINDOW_S, timezone.utc).isoformat()
-    if await db.pitch_attempts.count_documents({"ip": ip, "created_at": {"$gte": since}}) >= RATE_MAX:
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(seconds=RATE_WINDOW_S)
+    if await db.pitch_attempts.count_documents({"ip": ip, "at": {"$gte": since}}) >= RATE_MAX:
         raise HTTPException(status_code=429, detail="Too many submissions. Please try again in an hour or email us.")
-    await db.pitch_attempts.insert_one({"ip": ip, "created_at": datetime.now(timezone.utc).isoformat()})
 
     await verify_turnstile(turnstile_token, request)
+    await db.pitch_attempts.insert_one({"ip": ip, "at": now})
 
     name, company = name.strip(), company.strip()
     if not name or not company or not one_liner.strip():
@@ -270,7 +275,7 @@ async def submit_pitch(
         storage_path = result["path"]
     except Exception as e:
         logger.error(f"Deck upload failed: {e}")
-        raise HTTPException(status_code=502, detail="Could not store the deck, please try again")
+        raise HTTPException(status_code=503, detail="Could not store the deck, please try again")
 
     doc = {
         "id": pitch_id,
