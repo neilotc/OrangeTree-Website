@@ -3,33 +3,48 @@ import { ArrowDownRight } from "lucide-react";
 import { HERO } from "@/data/content";
 import { EASE } from "./Reveal";
 
-/* Isometric "cube" hexagon echoing the OrangeTree mark */
-const Cube = ({ cx, cy, s, delay = 0, dur = 7, intensity = 1 }) => {
-  const h = 0.5 * s;
-  const w = 0.866 * s;
-  const T = [cx, cy - s];
-  const UL = [cx - w, cy - h];
-  const UR = [cx + w, cy - h];
-  const LL = [cx - w, cy + h];
-  const LR = [cx + w, cy + h];
-  const B = [cx, cy + s];
+/* Symmetric hexagon of six triangles — the OrangeTree mark motif */
+const TriHex = ({ cx, cy, r, delay = 0, dur = 9, intensity = 1, rotateDur = 0 }) => {
+  const angles = [-90, -30, 30, 90, 150, 210].map((d) => (d * Math.PI) / 180);
+  const v = angles.map((a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)]);
   const C = [cx, cy];
-  const pts = (arr) => arr.map((p) => p.join(",")).join(" ");
+  // left-right symmetric opacity pattern, heavier toward the base
+  const op = [0.13, 0.24, 0.33, 0.33, 0.24, 0.13].map((o) => o * intensity);
+  const tri = (i) =>
+    `${C[0]},${C[1]} ${v[i][0]},${v[i][1]} ${v[(i + 1) % 6][0]},${v[(i + 1) % 6][1]}`;
   return (
     <motion.g
-      initial={{ y: 0, opacity: 0 }}
-      animate={{ y: [0, -10, 0], opacity: 1 }}
+      initial={{ opacity: 0, scale: 0.92 }}
+      animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
       transition={{
+        opacity: { duration: 1.3, delay: delay * 0.4, ease: EASE },
+        scale: { duration: 1.3, delay: delay * 0.4, ease: EASE },
         y: { duration: dur, delay, repeat: Infinity, ease: "easeInOut" },
-        opacity: { duration: 1.2, delay: delay * 0.4, ease: EASE },
       }}
-      stroke="#FAF8F5"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
+      style={{ transformBox: "fill-box", transformOrigin: "center" }}
     >
-      <polygon points={pts([T, UR, C, UL])} fill="#E85D04" fillOpacity={0.3 * intensity} />
-      <polygon points={pts([UL, C, B, LL])} fill="#E85D04" fillOpacity={0.17 * intensity} />
-      <polygon points={pts([UR, LR, B, C])} fill="#E85D04" fillOpacity={0.09 * intensity} />
+      {rotateDur > 0 && (
+        <animateTransform
+          attributeName="transform"
+          attributeType="XML"
+          type="rotate"
+          from={`0 ${cx} ${cy}`}
+          to={`360 ${cx} ${cy}`}
+          dur={`${rotateDur}s`}
+          repeatCount="indefinite"
+        />
+      )}
+      {op.map((o, i) => (
+        <polygon
+          key={i}
+          points={tri(i)}
+          fill="#E85D04"
+          fillOpacity={o}
+          stroke="#FAF8F5"
+          strokeWidth={r > 150 ? 5 : 3.5}
+          strokeLinejoin="round"
+        />
+      ))}
     </motion.g>
   );
 };
@@ -90,11 +105,10 @@ const HeroBackdrop = ({ glowY }) => (
         </animateMotion>
       </circle>
 
-      {/* Cube cluster echoing the OC lattice */}
-      <Cube cx={430} cy={300} s={83} delay={0} dur={8} intensity={1} />
-      <Cube cx={430} cy={494} s={83} delay={0.6} dur={9} intensity={0.8} />
-      <Cube cx={296} cy={600} s={70} delay={1.1} dur={7.5} intensity={0.55} />
-      <Cube cx={540} cy={636} s={70} delay={0.3} dur={8.5} intensity={0.45} />
+      {/* Symmetric hexagon lattice — inspired by the OrangeTree mark */}
+      <TriHex cx={440} cy={360} r={182} delay={0} dur={9} intensity={1} />
+      <TriHex cx={300} cy={612} r={120} delay={0.6} dur={10} intensity={0.7} />
+      <TriHex cx={566} cy={648} r={96} delay={1.1} dur={8} intensity={0.5} />
     </svg>
   </div>
 );
