@@ -106,9 +106,9 @@ const HeroBackdrop = ({ glowY }) => (
       </circle>
 
       {/* Symmetric hexagon lattice — inspired by the OrangeTree mark */}
-      <TriHex cx={440} cy={370} r={137} delay={0} dur={9} intensity={1} />
-      <TriHex cx={330} cy={580} r={90} delay={0.6} dur={10} intensity={0.7} />
-      <TriHex cx={540} cy={610} r={72} delay={1.1} dur={8} intensity={0.5} />
+      <TriHex cx={439} cy={408} r={103} delay={0} dur={9} intensity={1} />
+      <TriHex cx={357} cy={565} r={68} delay={0.6} dur={10} intensity={0.7} />
+      <TriHex cx={514} cy={588} r={54} delay={1.1} dur={8} intensity={0.5} />
     </svg>
   </div>
 );

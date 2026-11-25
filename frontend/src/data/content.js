@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// ORANGE TREE CAPITAL — SITE CONTENT
+// ORANGETREE CAPITAL — SITE CONTENT
 // PLACEHOLDER CONTENT: swap in real names, logos, photos, and
 // links here. Everything on the site reads from this one file.
 // ─────────────────────────────────────────────────────────────
